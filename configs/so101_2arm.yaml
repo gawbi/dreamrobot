@@ -1,0 +1,44 @@
+# 두 팔 SO-101 (body: so101, follower_l + follower_r). 학습하지 않은 기본 모델(dreamlabs/dream-1-beta)을 쓴다.
+# 실행: dreamcli robot run --config configs/so101_2arm.yaml --task "..." --dry-run --view  (먼저), 그다음 --dry-run 빼고.
+# 규격 출처: .venv/.../robots/config.py (_read_so101_arm), setup_wizard.py (LOOP_KEYS). "여기에-" 로 시작하는 값은 현장에서 채운다.
+
+body: so101
+
+# 기본 모델. so101 몸체는 기본 모델이 없어서 여기나 --checkpoint 로 반드시 지정해야 한다.
+checkpoint: dreamlabs/dream-1-beta
+
+# 계정의 embodiment, <username>/<name>. 현장에서 `dreamcli setup`의 "New"가 등록해 준다(카메라 역할 scene, wrist_l, wrist_r).
+# 목록 확인: python -c "import dream; print([e.name for e in dream.DreamClient().get_embodiments()])"
+# embodiment의 video 역할 이름이 아래 cameras 의 name 과 같아야 한다 (손목은 wrist_l/wrist_r 고정, 고정 카메라는 이름 자유).
+embodiment: 여기에-사용자이름/embodiment이름
+
+# 팔 하나당: 포트(by-id 또는 by-path만 허용), LeRobot 보정 파일(필수, 파일을 실제로 읽어 검사함), 시작 자세 home(필수).
+# home 은 라디안 6개(다섯 관절 + 마지막 0). 아래 값은 패키지 기본 쉬는 자세 SO101_REST_RAD 이다.
+follower_l:
+  # 현장 확인: ls -l /dev/serial/by-id/   (팔 두 개가 같은 일련번호면 ls -l /dev/serial/by-path/ 의 경로를 쓴다)
+  can_channel: /dev/serial/by-id/usb-1a86_USB_Single_Serial_5AE6085803-if00
+  # 현장 확인: 팔을 가운데 자세로 두고 lerobot-calibrate --robot.type=so101_follower --robot.port=<위 포트> --robot.id=left_follower
+  #   → ~/.cache/huggingface/lerobot/calibration/robots/so_follower/left_follower.json 이 생긴다. 그 경로를 적는다.
+  calibration: ~/.cache/huggingface/lerobot/calibration/robots/so_follower/left_follower.json
+  home: [0.3409, -1.7104, 1.5285, 1.1724, -1.4119, 0.0]
+follower_r:
+  can_channel: /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B8E113009-if00
+  calibration: ~/.cache/huggingface/lerobot/calibration/robots/so_follower/right_follower.json   # lerobot-calibrate ... --robot.id=right_follower
+  home: [-0.3722, -1.6763, 1.459, 1.0564, -1.4099, 0.0]
+
+# 카메라 3대. 역할: head=observation.images.top, wrist_l=.left, wrist_r=.right. 모델 입력이 16:9(640x360)라서 16:9로 받는다.
+# 장치 지정은 device(OpenCV 번호/경로), serial(RealSense 일련번호, 따옴표 필수), source 중 정확히 하나.
+cameras:
+  # 현장 확인: ls -l /dev/v4l/by-path/   (RealSense 면 rs-enumerate-devices 로 일련번호를 보고 `serial: "..."` 로 바꾼다)
+  - {name: head, device: "/dev/v4l/by-path/여기에-고정카메라", width: 1280, height: 720, fps: 30}
+  - {name: wrist_l, device: "/dev/v4l/by-path/pci-0000:67:00.0-usb-0:1.1:1.0-video-index0", width: 1280, height: 720, fps: 15}
+  - {name: wrist_r, device: "/dev/v4l/by-path/pci-0000:69:00.4-usb-0:1:1.0-video-index0", width: 1280, height: 720, fps: 15}
+
+task: "pick up the cup and place it on the plate"
+
+# 마법사(setup_wizard.LOOP_KEYS)가 쓰는 값과 같다. 속도 상한 max_ee_speed_m_s 는 낮추면 더 안전하다.
+action_horizon: 48
+stale_after_s: 0.2
+max_stall_ticks: 240
+max_ee_speed_m_s: 0.6
+face_blur: true

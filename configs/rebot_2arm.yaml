@@ -1,0 +1,50 @@
+# 두 팔 Seeed reBot B601-DM (body: custom). 원본 예시: downloads/seeed_rebot/seeed_rebot.yaml (수정하지 않음, 여기서 고쳐 씀).
+# 드라이버는 downloads/seeed_rebot/seeed_rebot.py 를 절대경로로 가리킨다. 사전 설치: pip install "dreamlabs[rebot]" (Python 3.12+).
+#
+# 순서(안전): 1) driver 를 아래 ReadOnlyArm 으로 둔 채 --dry-run 으로 읽기만 한다 (모터를 켜지 않음).
+#   dreamcli robot run --config configs/rebot_2arm.yaml --task "..." --dry-run --view
+#   로그에 찍힌 각 팔의 쉬는 자세 읽기값을 아래 home 에 옮겨 적는다.
+# 2) driver 를 seeed_rebot.py:Arm 으로 바꾸고, 비상정지 앞에 사람이 선 상태에서 --dry-run 없이 실행한다.
+
+body: custom
+
+# 원본 예시는 FaaS 미세조정 모델용이다. 학습 안 한 기본 모델을 쓰려고 checkpoint 를 지정했다.
+# 기본 모델 사용 가능 여부(embodiment 와의 조합)는 현장에서 --dry-run 으로 확인한다.
+checkpoint: dreamlabs/dream-1-beta
+
+custom:
+  driver: /home/ga/드림로봇/downloads/seeed_rebot/seeed_rebot.py:ReadOnlyArm   # 2단계에서 :Arm 으로 바꾼다
+  ik: seeed_faas   # B601 의 팔 모델 (원본 예시와 같음)
+  # 계정의 embodiment, <사용자이름>/<이름>. 확인: python -c "import dream; print([e.name for e in dream.DreamClient().get_embodiments()])"
+  # 없으면 dreamcli setup 에서 새로 등록한다.
+  embodiment: 여기에-사용자이름/embodiment이름
+
+# 두 팔의 어댑터는 일련번호가 같아 /dev/ttyACM* 이 서로 바뀔 수 있으므로 USB 포트 경로로 고정한다.
+# 현장 확인: ls -l /dev/serial/by-path/   (오른팔 어댑터만 뽑았다 꽂으며 어느 경로가 사라지는지 본다)
+# home 은 필수: 관절 6개 각도(라디안). 모든 실행이 여기서 시작하고 끝난다. 1단계 dry-run 로그의 읽기값을 복사한다.
+follower_r:
+  can_channel: /dev/serial/by-path/여기에-오른팔-USB-포트
+  home: null   # 현장에서 6개 숫자 리스트로 바꾼다: [0, 0, 0, 0, 0, 0] 형식 (dry-run 읽기값)
+follower_l:
+  can_channel: /dev/serial/by-path/여기에-왼팔-USB-포트
+  home: null
+
+# 카메라 역할: head=observation.images.top, wrist_l=.left, wrist_r=.right. 16:9 (모델 입력 640x360).
+# 현장 확인: ls -l /dev/v4l/by-path/ 또는 v4l2-ctl --list-devices (D405/D435 는 rs-enumerate-devices 일련번호를 `serial: "..."` 로)
+cameras:
+  - {name: head, device: "/dev/v4l/by-path/여기에-고정카메라", width: 1280, height: 720, fps: 30}
+  - {name: wrist_l, device: "/dev/v4l/by-path/여기에-왼손목카메라", width: 1280, height: 720, fps: 15}
+  - {name: wrist_r, device: "/dev/v4l/by-path/여기에-오른손목카메라", width: 1280, height: 720, fps: 15}
+
+task: "pick up the cup and place it on the plate"
+
+# 원본 예시 값 그대로: 30fps 로 기록, 20Hz 재생.
+control_hz: 20
+action_horizon: 48
+stale_after_s: 0.2
+max_stall_ticks: 240
+obs_window: 9
+obs_fps: 5.0
+max_ee_speed_m_s: 0.6
+# 이 드라이버는 그리퍼 힘(effort)을 보고하지 않아 힘 상한을 끈다.
+grip_force_cap: 0

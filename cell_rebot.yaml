@@ -1,0 +1,32 @@
+# 대회용 (12-15): reBot B601-RS 한 팔(can0, run_dream.open_rs_arm). 탑뷰 = JOYTRON HD20, 손목 = Generic USB Camera
+# 실행: python cell.py --config cell_rebot.yaml   → http://127.0.0.1:8091/dash
+#       reBot은 프로그램을 켜는 순간 모터에 힘이 들어간다(제자리 유지). --dry 도 마찬가지다.
+#       그래서 처음 만나는 팔은 read_arm.py(모터 안 켬)로 관절 값부터 본다. 앉은 자세에서 전부 0도 근처여야 한다.
+
+arm: rebot
+active: right              # reBot 한 팔은 모델에 오른팔로 준다
+
+cameras:
+  # 노트북의 포트 자리로 찾는다: 12-14에 오른팔 손목 카메라를 꽂았던 그 포트에 꽂는다. 다른 곳이면 ls -l /dev/v4l/by-path/
+  wrist: /dev/v4l/by-id/usb-Generic_USB_Camera_200901010001-video-index0
+  top: /dev/v4l/by-id/usb-SC_JOYTRON_HD20_202001010001-video-index0
+  scanner: top             # 따로 두지 않는다: 집은 뒤 스캔 자세에서 손목을 돌려 위 카메라에 색종이를 보여 준다. 대시보드에서 '스캔 자세'와 '스캐너 영역'을 잡아야 한다
+head_to_model: false       # 손목만으로 먼저 성공시킬 때는 대시보드에서 끈다 (12-13 성공 구성은 탑뷰 없음)
+
+prompts:
+  pick: "pick up the plush toy"
+  place: "put the plush toy in the yellow box"
+
+order:
+  id: "#1024"
+  items:                   # 여기 없는 색이나 색종이 없는 물건은 예외 구역에 둔다 (고양이 = 빨강)
+    - {name: "피카츄", sku: SKU-01, color: green, dest: "노란 상자"}
+
+limits:
+  tag_ratio: 0.02          # 탑뷰는 책상 높이에서 1mm에 약 1픽셀. 스캐너 영역을 좁게 잡을수록 잘 잡힌다. 현장에서 다시 잰다
+  pick_s: 30
+  place_s: 30
+  empty_grip: 0.045        # SO-101에서 잰 값. reBot 그리퍼는 빈손·인형 쥔 값을 현장에서 다시 잰다
+
+max_ee_m_s: 0.15           # 처음에는 절반 속도
+home_deg: [-0.1, -38.1, -70.7, 62.3, 2.2, -5.1]   # 12-13 성공 때의 시작 자세 (run_dream.HOME_DEG)

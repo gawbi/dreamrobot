@@ -1,0 +1,40 @@
+# 집 시험용 (12-14): SO-101 양팔, 오른팔이 집고 왼팔은 접어 고정. 대회 당일 설정은 cell.yaml
+# 실행: python cell.py --config cell_home.yaml   → http://127.0.0.1:8091/dash
+#       모터는 꺼진 채 시작한다. 켜기·끄기, 팔 바꾸기, 집기만/넣기만, 미리보기, 설정은 모두 대시보드에서.
+#       --dry 를 붙이면 모터를 아예 못 켠다 (카메라·모델만 볼 때)
+
+arm: so101
+active: right
+hold_masked: true
+robot_config: configs/so101_2arm.yaml
+
+cameras:
+  # 팔별 손목 카메라: 대시보드에서 움직이는 팔을 바꾸면 '손목 화면'도 그 팔 것으로 바뀐다
+  wrist_left: /dev/v4l/by-path/pci-0000:67:00.0-usb-0:1.1:1.0-video-index0
+  wrist_right: /dev/v4l/by-path/pci-0000:69:00.4-usb-0:1:1.0-video-index0
+  top: realsense           # D435 (두 팔 뒤 가운데 위, 앞쪽 아래로 숙임). 모델 head 화면 + 상자 확인
+  scanner: top             # 집은 뒤 스캔 자세에서 손목을 돌려 위 카메라에 색종이를 보여 준다
+head_to_model: true
+
+prompts:
+  pick: "pick up the plush toy"
+  place: "put the plush toy in the yellow box"
+  exception: "put the plush toy on the table next to the box"
+
+order:
+  id: "#1024"
+  items:
+    - {name: "피카츄", sku: SKU-01, color: green, dest: "노란 상자"}   # 얼굴에 초록 종이
+    - {name: "고양이", sku: SKU-02, color: red, dest: "노란 상자"}     # 등에 빨간 종이
+
+limits:
+  tag_ratio: 0.02          # 스캐너 영역에서 색종이 비율 하한. 배경은 0.006 이하 (12-14 실측)
+  scan_deg: 150            # 손목 회전 스캔 폭 (±). 태그가 정반대를 봐도 찾게 (손목 한도 ±160)
+  pick_s: 30               # 첫 시험이라 짧게
+  place_s: 30
+  handover_gap_m: 0.08      # 건네기 때 두 팔(손목·그리퍼·손끝 점) 거리 하한. 0.04에서 그리퍼가 다른 팔 손목에 닿았다(12-14)
+  empty_grip: 0.045         # 빈손 판정: 그리퍼가 이 값 이하로 닫히면 빈손. 기본 0.08은 말랑한 인형을 쥔 것도 빈손으로 봤다(12-14). 빈손으로 끝까지 닫으면 약 0.03
+
+max_ee_m_s: 0.15           # 첫 시험: 손끝 속도 상한을 기본(0.30)의 절반으로
+home_deg: null             # 대시보드 "지금 자세 = 시작 자세"로 저장한 값을 쓴다
+box: [[-0.10, 0.56], [-0.50, 0.50], [0.00, 0.45]]   # 손끝 높이 하한 0 (기본 -0.03). 앞쪽 0.56: 0.52 까지 IK가 한도 안에서 풀림(12-14 실측)

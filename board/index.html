@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>드림로봇 작업판</title>
+<meta name="claude:search" content="로봇팔이 주문한 물건을 집고 확인하고 담는 순서를 그린 워크플로우 겸 공동 작업판. 단계마다 진행 상태를 바꾸고, 할 일과 담당을 정하고, 노트북끼리 메모를 남긴다. 검은 띠 위에 다섯 단계가 이어지고 아래에 할 일 목록과 메모가 있다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--sub:light-dark(#5c5c5c,#adadad);--rule:light-dark(#d6d6d6,#3a3a3a);--band:light-dark(#111,#1d1d1d);--card:light-dark(#fff,#0e0e0e);--red:#e4002b;--redtx:light-dark(#c90026,#ff6b81)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.in{max-width:1240px;margin:0 auto;padding:0 20px}
+header{border-top:10px solid var(--red);padding:22px 0 20px}
+h1{font-size:clamp(32px,5vw,46px);font-weight:900;line-height:1.05;margin:0 0 8px}h2{font-size:28px;font-weight:900;line-height:1.15;margin:0 0 14px}p{margin:0}
+.times{display:flex;flex-wrap:wrap;gap:4px 26px;color:var(--sub)}.times b{color:var(--ink)}
+#state{font-size:14px;color:var(--sub);margin-top:8px}
+.band{background:var(--band);color:#fff;padding:26px 0 30px}
+.loop{display:grid;grid-template-columns:repeat(5,1fr);gap:26px;height:44px}
+.loop div{grid-column:2/6;margin:0 calc(10% - 8px);border:solid #fff;border-width:3px 3px 0;text-align:center;font-weight:700;font-size:15px;padding-top:6px;position:relative}
+.loop div::before{content:"";position:absolute;left:-9px;bottom:-6px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:26px;padding-top:8px}
+.col{display:flex;flex-direction:column;gap:12px}
+.step{background:var(--card);color:var(--ink);padding:14px 14px 12px;position:relative;display:flex;flex-direction:column;min-height:300px}
+.col:not(:last-child) .step::after{content:"";position:absolute;right:-21px;top:56px;border:13px solid transparent;border-left:16px solid #fff;border-right:0}
+.who{font-size:14px;color:var(--sub)}.step h3{font-size:27px;font-weight:900;line-height:1.1;margin:2px 0 8px}
+.note{font-size:14px;color:var(--sub);margin:8px 0 12px;white-space:pre-wrap}
+.sts{margin-top:auto;display:grid;gap:6px}
+.alt{border:2px dashed #8d8d8d;padding:10px 12px;font-size:15px;line-height:1.45}.alt b{display:block}.alt .sts{margin-top:8px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:2px solid currentColor;background:none;padding:4px 12px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.st{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;font-size:14px;text-align:left;border-color:var(--rule);font-weight:400}.st b{display:inline!important;white-space:nowrap}
+.alt .st{border-color:#777}
+.st[data-s=doing]{background:var(--red);border-color:var(--red);color:#fff}.st[data-s=done]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.band .alt .st[data-s=done]{background:#fff;border-color:#fff;color:#111}
+main.in{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:44px;padding-top:34px;padding-bottom:50px}
+.task{display:grid;grid-template-columns:104px minmax(0,1fr) 112px 44px;gap:10px;align-items:center;border-top:1px solid var(--rule);padding:8px 0}
+.task .st{justify-content:center}.task[data-s=done] .tx{color:var(--sub);text-decoration:line-through}
+select,input{min-height:44px;border:1px solid var(--rule);background:var(--bg);padding:4px 8px;width:100%;font-size:16px}
+.del{border:0;color:var(--sub);font-weight:400;padding:0;font-size:20px}
+h3.g{font-size:18px;margin:22px 0 6px}h3.g:first-of-type{margin-top:0}
+form{display:grid;gap:8px;margin-top:14px}form.t{grid-template-columns:minmax(0,1fr) 120px 88px}
+.go{background:var(--red);border-color:var(--red);color:#fff}
+.msg{border-top:1px solid var(--rule);padding:10px 0}.msg small{color:var(--sub);font-size:14px;display:block}.msg p{white-space:pre-wrap}
+.ask{border-top:1px solid var(--rule);margin-top:26px;padding-top:18px}.ask pre{white-space:pre-wrap;font:14px/1.5 "Noto Sans KR",sans-serif;background:light-dark(#f1f1f1,#222);padding:12px;margin:10px 0}
+#err{color:var(--redtx);font-weight:700}
+@media(max-width:940px){.loop{display:block;height:auto}.loop div{border:0;margin:0;text-align:left;padding:0}.loop div::before{display:none}.flow{grid-template-columns:minmax(0,1fr);gap:22px}.step{min-height:0}.col:not(:last-child) .step::after{display:none}main.in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.task{grid-template-columns:96px minmax(0,1fr) 44px}.task .tx{grid-column:1/-1;order:-1}.task .del{justify-self:end}form.t{grid-template-columns:minmax(0,1fr) 88px}form.t input{grid-column:1/-1}}
+</style></head><body>
+<header><div class="in"><h1>드림로봇 작업판</h1>
+<p class="times"><span><b>12월 15일 화요일</b> GS타워 25층</span><span><b>08:30</b> 입장</span><span><b>10:30</b> 개발 시작</span><span><b>15:30</b> 제출</span><span><b>15:45</b> 심사</span></p>
+<p id="state" role="status">상태를 불러오는 중입니다</p><p id="err" role="alert"></p></div></header>
+<section class="band" aria-label="주문 하나를 처리하는 순서"><div class="in"><h2>주문 하나를 이렇게 처리합니다</h2>
+<div class="loop"><div>담을 물건이 남았으면 2번으로 돌아가 다음 물건을 집습니다</div></div><div class="flow" id="flow"></div></div></section>
+<main class="in"><section><h2>할 일</h2><div id="tasks"></div>
+<form class="t" id="addTask"><input id="taskText" aria-label="새 할 일" placeholder="새 할 일" maxlength="200" required><select id="taskWhen" aria-label="언제"><option value="오늘 밤">오늘 밤</option><option value="내일 현장">내일 현장</option></select><button class="go">추가</button></form></section>
+<section><h2>메모</h2>
+<form id="addNote" style="margin:0 0 14px"><select id="me" aria-label="쓰는 사람"><option>메인 노트북</option><option>서브 노트북</option><option>사람</option></select><input id="noteText" aria-label="메모 내용" placeholder="다른 노트북에 알릴 내용" maxlength="500" required><button class="go">남기기</button></form>
+<div id="notes"></div>
+<div class="ask"><h3 class="g">다른 노트북의 Claude에게 붙여 넣을 말</h3><pre id="prompt">드림로봇 작업판을 같이 쓰자: https://claude.ai/artifact/KrvYYs4DCyxAUYk3MeQGuf
+claude-artifacts 도구의 db_list로 steps, tasks, notes를 먼저 읽어 줘. 너는 "서브 노트북"이야.
+일을 맡으면 tasks의 who를 "서브 노트북", status를 "doing"으로 바꾸고, 끝나면 "done"으로 바꿔 줘.
+메인 노트북에 알릴 일은 notes에 {who, text, at(밀리초 시각)}로 남겨 줘.
+로봇팔은 메인 노트북에만 연결돼 있으니 팔을 움직이는 일은 하지 마.</pre><button id="copy" type="button">복사</button></div></section></main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const S={todo:'아직',doing:'하는 중',done:'됨'},NEXT={todo:'doing',doing:'done',done:'todo'},WHO=['미정','메인 노트북','서브 노트북','사람'];
+const FLOW=[
+ {id:'s1',who:'사람',t:'1. 주문',d:'어떤 물건을 담을지 알려 줍니다.',alts:[{id:'b1',w:'멈춤을 누르면',d:'무엇을 하든 바로 멈춥니다.'}]},
+ {id:'s2',who:'Dream-1 (로봇을 움직이는 AI)',t:'2. 집기',d:'카메라로 보면서 물건을 집습니다.',alts:[{id:'b2',w:'빈손이면',d:'집게를 벌리고 다시 집습니다.'}]},
+ {id:'s3',who:'우리 프로그램',t:'3. 확인',d:'위 카메라에 색종이를 보여 주고, 주문한 물건이 맞으면 ‘삑’ 하고 정보를 띄웁니다.',alts:[{id:'b3',w:'색종이가 안 보이면',d:'손목을 돌려 가며 찾습니다.'},{id:'b4',w:'주문과 다르면',d:'옆에 빼 두고 2번으로 갑니다.'}]},
+ {id:'s4',who:'Dream-1 (로봇을 움직이는 AI)',t:'4. 담기',d:'맞는 물건만 상자에 담습니다.',alts:[{id:'b5',w:'30초 안에 못 놓으면',d:'멈추고 사람이 확인합니다.'}]},
+ {id:'s5',who:'우리 프로그램',t:'5. 마무리',d:'상자에 잘 들어갔는지 위 카메라로 한 번 더 봅니다.',alts:[{id:'b6',w:'안 들어갔으면',d:'멈추고 사람이 확인합니다.'}]}];
+let db=null;const steps={},ui={};
+const fail=e=>{$('err').textContent='저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요. ('+(e&&e.message||e)+')'};
+const save=async f=>{if(!db)return fail('아직 연결되지 않음');$('err').textContent='';try{await f()}catch(e){fail(e)}};
+const badge=(id,key,name)=>{const b=el('button','st');b.type='button';b.append(el('span','',name),el('b','','…'));
+ b.onclick=()=>{const c=steps[id];if(c)save(()=>db.doc('steps/'+id).update({[key]:NEXT[c[key]]||'todo'}))};
+ (ui[id]??={})[key]=b;return b};
+const sts=id=>{const d=el('div','sts');d.append(badge(id,'so','SO-101'),badge(id,'re','reBot'));return d};
+for(const f of FLOW){const c=el('div','col'),s=el('article','step'),n=el('p','note');s.append(el('span','who',f.who),el('h3','',f.t),el('p','',f.d),n,sts(f.id));ui[f.id].note=n;c.append(s);
+ for(const a of f.alts){const x=el('div','alt');x.append(el('b','',a.w),document.createTextNode(a.d),sts(a.id));c.append(x)}$('flow').append(c)}
+const drawSteps=snap=>{for(const d of snap.docs){const v=d.data(),u=ui[d.id];steps[d.id]=v;if(!u)continue;
+ for(const k of ['so','re']){u[k].dataset.s=v[k]||'todo';u[k].lastChild.textContent=S[v[k]]||S.todo}if(u.note)u.note.textContent=v.note||''}};
+const drawTasks=snap=>{const L=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.n||0)-(b.n||0)),box=$('tasks');
+ if(box.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')document.activeElement.blur();
+ box.replaceChildren();for(const g of ['오늘 밤','내일 현장']){const G=L.filter(t=>t.when===g);box.append(el('h3','g',`${g} (${G.filter(t=>t.status==='done').length}/${G.length})`));
+ for(const t of G){const r=el('div','task');r.dataset.s=t.status;const b=el('button','st');b.type='button';b.dataset.s=t.status;b.append(el('b','',S[t.status]||S.todo));b.onclick=()=>save(()=>db.doc('tasks/'+t.id).update({status:NEXT[t.status]||'todo'}));
+ const w=el('select');w.setAttribute('aria-label','담당');for(const o of WHO)w.append(new Option(o,o,false,o===t.who));w.onchange=()=>save(()=>db.doc('tasks/'+t.id).update({who:w.value}));
+ const x=el('button','del','×');x.type='button';x.setAttribute('aria-label','지우기: '+t.text);x.onclick=()=>{if(x.dataset.ok)save(()=>db.doc('tasks/'+t.id).delete());else{x.dataset.ok=1;x.textContent='삭제';x.style.fontSize='14px';setTimeout(()=>{delete x.dataset.ok;x.textContent='×';x.style.fontSize=''},3000)}};
+ r.append(b,el('span','tx',t.text),w,x);box.append(r)}}};
+const drawNotes=snap=>{const L=snap.docs.map(d=>d.data()).sort((a,b)=>(b.at||0)-(a.at||0)),box=$('notes');box.replaceChildren();if(!L.length)box.append(el('p','','아직 메모가 없습니다'));
+ for(const m of L){const r=el('div','msg'),d=new Date(m.at);r.append(el('small','',`${m.who||''} · ${isNaN(d)?'':d.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}`),el('p','',m.text));box.append(r)}};
+try{$('me').value=localStorage.getItem('me')||'메인 노트북'}catch{}
+$('me').onchange=()=>{try{localStorage.setItem('me',$('me').value)}catch{}};
+$('addTask').onsubmit=e=>{e.preventDefault();const text=$('taskText').value.trim();if(text)save(async()=>{await db.collection('tasks').doc('t'+Date.now()).set({n:Date.now(),text,when:$('taskWhen').value,who:'미정',status:'todo'});$('taskText').value=''})};
+$('addNote').onsubmit=e=>{e.preventDefault();const text=$('noteText').value.trim();if(text)save(async()=>{await db.collection('notes').doc('m'+Date.now()).set({who:$('me').value,text,at:Date.now()});$('noteText').value=''})};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('prompt').textContent);$('copy').textContent='복사했습니다'}catch{$('copy').textContent='직접 선택해 복사해 주세요'}};
+(async()=>{const tm=setTimeout(()=>{$('state').textContent='상태를 불러오지 못했습니다. 새로고침해 주세요.'},12000);
+ db=window.claude?await claude.use('db'):null;if(!db){clearTimeout(tm);$('state').textContent='로그인한 Claude에서 열어야 상태가 보입니다.';return}
+ const ok=f=>s=>{clearTimeout(tm);$('state').textContent='상태 단추를 누르면 아직, 하는 중, 됨 순서로 바뀌고 다른 노트북에도 보입니다.';f(s)},bad=e=>{clearTimeout(tm);$('state').textContent='상태를 불러오지 못했습니다: '+(e&&e.message||e)};
+ db.collection('steps').onSnapshot(ok(drawSteps),bad);db.collection('tasks').onSnapshot(ok(drawTasks),bad);db.collection('notes').onSnapshot(ok(drawNotes),bad)})();
+}
+</script></body></html>

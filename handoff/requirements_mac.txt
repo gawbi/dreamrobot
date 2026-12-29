@@ -1,0 +1,12 @@
+# 리눅스 노트북(.venv)에서 쓰던 버전. Python 3.12.
+dreamlabs[rebot]==1.0.60
+dreamlabs-client==1.1.22
+lerobot==0.6.1
+lerobot_robot_seeed_b601==1.0.5
+motorbridge==0.6.1
+numpy==2.2.6
+opencv-python-headless==4.13.0.92
+python-can==4.5.0
+PyYAML==6.0.4
+yourdfpy==0.0.60
+# 위 카메라 RealSense: pyrealsense2는 맥용 공식 휠이 없다. 대신 pyrealsense2-macosx를 시도하거나 USB 웹캠을 위 카메라로 쓴다

@@ -1,0 +1,37 @@
+# 물류 셀 설정 (대회 당일: SO-101 양팔, 왼팔이 집고 오른팔은 접어 고정)
+# 집에서 SO-101 한 팔로 시험할 때는 robot_config 를 configs/so101_home_left.yaml 로 바꾸고 hold_masked: false
+
+arm: so101                 # so101 | rebot
+active: left               # 집는 팔. 다른 팔은 모델에 접힌 자세로만 보이고 명령을 받지 않는다
+hold_masked: true          # 쉬는 팔도 켜서 사람이 접어 둔 자세 그대로 붙잡는다 (힘이 빠져 떨어지지 않게)
+robot_config: configs/so101_2arm.yaml   # 팔 포트·보정 파일은 여기서 읽는다 (공식 실행기와 같은 파일)
+
+cameras:                   # ls -l /dev/v4l/by-id/  (번호 /dev/videoN 은 다시 꽂으면 바뀐다)
+  wrist: /dev/v4l/by-id/여기에-왼손목카메라-index0    # RealSense면 realsense
+  top: /dev/v4l/by-id/여기에-위카메라-index0          # 출고 상자 확인 + 모델의 head 화면
+  scanner: /dev/v4l/by-id/여기에-스캐너웹캠-index0    # 태그 읽기. 허브 말고 노트북 본체 포트에
+head_to_model: true        # 위 카메라를 모델에 줄지. 집에서 reBot 실험 때는 옆에서 본 화면이 오히려 나빴다
+
+prompts:                   # 영어, 동사 하나. 현장에서 바꿔 가며 시험한다
+  pick: "pick up the plush toy"
+  place: "put the plush toy in the cardboard box"
+  exception: "put the plush toy on the table next to the box"
+
+order:
+  id: "#1024"
+  items:
+    - {name: "피카츄", sku: SKU-01, color: green}   # 얼굴에 초록 종이
+    - {name: "고양이", sku: SKU-02, color: red}     # 등에 빨간 종이
+
+limits:
+  pick_s: 60               # 집기 한 번의 시간 상한
+  place_s: 45
+  retries: 2               # 헛손질 뒤 다시 집기 횟수
+  empty_grip: 0.08         # 닫았을 때 그리퍼 값이 이보다 작으면 빈손 (현장에서 빈손·인형 쥔 값을 재서 그 사이로)
+  scan_deg: 150            # 손목 회전 스캔 폭 (±). 태그가 정반대를 봐도 찾게 (손목 한도 ±160)
+  scan_deg_s: 20
+  tag_ratio: 0.04          # 스캐너 영역에서 태그 색이 이 비율 넘으면 인식
+  box_change: 0.03         # 상자 영역이 이 비율 넘게 바뀌면 들어간 것
+
+home_deg: null             # null 이면 켰을 때 자세가 시작 자세. 정하면 [pan, lift, elbow, wrist_flex, wrist_roll] 도
+box: null                  # 손끝 작업 상자 [[x0,x1],[y0,y1],[z0,z1]] m. --dry 로 범위를 보고 좁힌다

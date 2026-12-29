@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>물류 셀 · Dream-1</title>
+<style>
+  :root { --bg:#0d0f12; --panel:#171a1f; --line:#2a2f37; --text:#f2f2f2; --dim:#8a919c; --ok:#3ddc84; --warn:#ffb020; --bad:#ff4d4d; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"NanumSquare","Noto Sans KR",sans-serif; }
+  header { display:flex; align-items:center; gap:18px; padding:12px 24px; background:#000; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:26px; font-weight:800; }
+  #state { font-size:30px; font-weight:800; padding:6px 18px; border-radius:10px; background:#2a2f37; }
+  #detail { font-size:19px; color:var(--dim); flex:1; min-width:200px; }
+  .pill { font-size:18px; font-weight:800; padding:6px 14px; border-radius:20px; background:#2a2f37; }
+  .pill.on { background:var(--warn); color:#000; } .pill.off { background:#2a2f37; color:var(--dim); }
+  .pill.bad { background:var(--bad); color:#fff; }
+  #banner { font-size:42px; font-weight:900; text-align:center; padding:12px; min-height:70px; letter-spacing:1px; }
+  #banner.ok { background:var(--ok); color:#000; } #banner.warn { background:var(--warn); color:#000; } #banner.bad { background:var(--bad); }
+  main { display:grid; grid-template-columns: 1.1fr 1fr; gap:16px; padding:14px 24px 40px; }
+  .cams { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-content:start; }
+  .cam { background:var(--panel); border-radius:12px; padding:8px; }
+  .cam.big { grid-column: span 2; }
+  .cam h3 { margin:2px 6px 8px; font-size:18px; color:var(--dim); }
+  .cam img { width:100%; border-radius:8px; display:block; cursor:crosshair; }
+  .panel { background:var(--panel); border-radius:12px; padding:14px 18px; margin-bottom:14px; }
+  .panel h2 { margin:0 0 10px; font-size:22px; }
+  .panel h2 small { font-size:15px; color:var(--dim); font-weight:400; }
+  .item { display:flex; align-items:center; gap:14px; font-size:26px; padding:8px 0; border-bottom:1px solid var(--line); }
+  .box { width:40px; height:40px; border:4px solid var(--dim); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:30px; }
+  .item.done .box { border-color:var(--ok); color:var(--ok); }
+  .item.verified .box { border-color:var(--warn); color:var(--warn); }
+  .chip { width:20px; height:20px; border-radius:50%; display:inline-block; }
+  .item .st { margin-left:auto; font-size:20px; color:var(--dim); }
+  #complete { margin-top:10px; font-size:36px; font-weight:900; color:var(--ok); text-align:center; min-height:44px; }
+  .controls { display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; align-items:center; }
+  button { white-space:nowrap; font-size:19px; font-weight:700; padding:11px 18px; border:0; border-radius:10px; cursor:pointer; background:#2f3540; color:var(--text); }
+  button:disabled { opacity:.35; cursor:not-allowed; }
+  button.go { background:var(--ok); color:#000; }
+  button.power { background:var(--warn); color:#000; }
+  button.stop { background:var(--bad); font-size:28px; padding:12px 36px; }
+  button.on { outline:4px solid var(--warn); }
+  button.small { font-size:15px; padding:7px 12px; }
+  .stats { margin-top:10px; font-size:16px; color:var(--dim); line-height:1.6; }
+  #log { margin-top:8px; font:14px/1.5 monospace; color:var(--dim); white-space:pre-wrap; max-height:180px; overflow:auto; }
+  #mode { font-size:17px; color:var(--warn); margin-top:6px; min-height:22px; }
+  .joint { display:grid; grid-template-columns: 120px 1fr 70px 90px; gap:10px; align-items:center; font-size:16px; margin:5px 0; }
+  .bar { position:relative; height:16px; background:#0d0f12; border-radius:8px; }
+  .bar .mark { position:absolute; top:-3px; width:4px; height:22px; background:var(--ok); border-radius:2px; }
+  .bar .zero { position:absolute; top:0; width:1px; height:16px; background:#555; }
+  .bar .base { position:absolute; top:-3px; width:2px; height:22px; background:var(--warn); }
+  .delta { font-size:20px; font-weight:900; text-align:right; }
+  .delta.pos { color:var(--ok); } .delta.neg { color:var(--bad); }
+  .seg button { border-radius:0; } .seg button:first-child { border-radius:10px 0 0 10px; } .seg button:last-child { border-radius:0 10px 10px 0; }
+  .seg button.sel { background:var(--ok); color:#000; }
+  .seg { display:inline-flex; }
+  label { display:block; font-size:15px; color:var(--dim); margin-top:8px; }
+  input[type=text], input[type=number] { width:100%; font-size:17px; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:#0d0f12; color:var(--text); }
+  .grid3 { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); }
+  th { color:var(--dim); font-weight:600; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; margin:6px 0; }
+  .verdict.bad { color:var(--bad); } .verdict.ok { color:var(--ok); }
+  .scanbox { position:relative; }
+  #info { position:absolute; left:12px; right:12px; bottom:12px; display:none; gap:16px; align-items:center; padding:12px 16px; border-radius:10px; background:rgba(0,0,0,.82); border-left:10px solid var(--ok); pointer-events:none; }
+  #info.on { display:flex; }
+  #info canvas { max-width:170px; max-height:150px; border-radius:8px; }
+  #info b { display:block; font-size:34px; line-height:1.2; } #info span { font-size:21px; }
+  /* 서브 노트북: 보기 전용 (다른 기기에서 열거나 ?view 를 붙이면) */
+  body.view .panel:not(#order-panel) { display:none; }
+  body.view main { grid-template-columns: 2fr 1fr; }
+  body.view #banner { font-size:60px; }
+  body.view #info b { font-size:56px; } body.view #info span { font-size:30px; } body.view .item { font-size:34px; }
+  #sound { display:none; } body.view.mute #sound { display:block; background:var(--warn); color:#000; font-size:22px; font-weight:800; text-align:center; padding:10px; cursor:pointer; }
+  .hint { font-size:14px; color:var(--dim); margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>물류 셀 · Dream-1</h1>
+  <div id="state">대기</div>
+  <span class="pill" id="pw">모터 ?</span>
+  <span class="pill" id="armpill">팔 ?</span>
+  <span class="pill bad" id="alarm" style="display:none"></span>
+  <div id="detail"></div>
+</header>
+<div id="sound">화면을 한 번 누르면 삑 소리가 켜집니다</div>
+<div id="banner"></div>
+<main>
+  <div class="cams">
+    <div class="cam big"><h3>스캐너 · 색종이 태그</h3><div class="scanbox"><img id="cam-scanner" data-name="scanner"><div id="info" role="status"><canvas id="info-shot" width="320" height="240"></canvas><div id="info-text"></div></div></div></div>
+    <div class="cam"><h3>위 카메라 · 출고 상자</h3><img id="cam-top" data-name="top"></div>
+    <div class="cam"><h3>손목 카메라 · 모델이 보는 화면</h3><img id="cam-wrist" data-name="wrist"></div>
+  </div>
+
+  <div>
+    <!-- 운전 -->
+    <div class="panel">
+      <h2>운전</h2>
+      <div class="controls">
+        <button class="power" id="b-on" onclick="power(true)">모터 켜기</button>
+        <button id="b-off" onclick="power(false)">모터 끄기 (쉬는 자세로)</button>
+        <button class="stop" onclick="post('/stop')">정지</button>
+      </div>
+      <div class="controls">
+        <button class="go" data-run onclick="run('pick')">집기만</button>
+        <button class="go" data-run onclick="run('place')">넣기만</button>
+        <button class="go" data-run onclick="run('order')">주문 전체</button>
+        <button class="go" data-run onclick="run('relay')">양팔 전달</button>
+        <button class="go" data-run onclick="run('buffer')">전달대 경유</button>
+        <button class="go" data-run onclick="post('/start', { mode: 'watch' })">구역 감시 (팔 없이)</button>
+        <button class="go" data-run onclick="run('scan_ready')">1 스캔 준비</button>
+        <button class="go" data-run onclick="run('scan')">2 스캔만</button>
+        <button data-run onclick="post('/home')">시작 자세</button>
+        <button data-run onclick="post('/rest')">쉬는 자세</button>
+      </div>
+      <div class="hint">모터 켜기: 지금 자세를 그대로 붙잡는다. 끄기: 시작 자세 → 쉬는 자세로 내려온 뒤 힘을 뺀다. 정지는 언제나 먼저.</div>
+    </div>
+
+    <!-- 주문 -->
+    <div class="panel" id="order-panel">
+      <h2 id="order-title">고객 주문</h2>
+      <div id="items"></div>
+      <div id="complete"></div>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <!-- 팔 -->
+    <div class="panel">
+      <h2>팔 <small>관절(도) · 노란 선 = 기준, 오른쪽 숫자 = 기준에서 바뀐 값</small></h2>
+      <div class="controls">
+        <span>움직이는 팔</span>
+        <span class="seg"><button id="a-left" onclick="setActive('left')">왼팔</button><button id="a-right" onclick="setActive('right')">오른팔</button></span>
+        <button class="small" onclick="setBase()">지금 = 기준</button>
+        <button class="small" onclick="base=null">기준 지우기</button>
+      </div>
+      <div id="joints"></div>
+      <div id="joints-other" style="margin-top:10px"></div>
+      <div class="hint">방향 확인: 모터를 끈 채 '지금 = 기준' → 손으로 관절을 돌리면 + / − 가 크게 나온다.</div>
+      <div class="controls">
+        <button class="small" onclick="savePose('home','시작 자세')">지금 자세 = 시작 자세</button>
+        <button class="small" onclick="savePose('scan','스캔 자세')">지금 자세 = 스캔 자세</button>
+        <button class="small" onclick="savePose('rest','쉬는 자세')">지금 자세 = 쉬는 자세</button>
+      </div>
+      <div class="hint" id="poses"></div>
+    </div>
+
+    <!-- 계획 미리보기 -->
+    <div class="panel">
+      <h2>계획 미리보기 <small>팔은 움직이지 않는다. Dream-1 묶음 하나(약 2.4초 분량)를 받아 본다</small></h2>
+      <div class="controls" style="flex-wrap:nowrap">
+        <input type="text" id="pv-prompt" placeholder="비우면 집기 지시문">
+        <label style="margin:0;white-space:nowrap"><input type="checkbox" id="pv-both"> 양팔</label>
+        <button data-run id="pv-btn" onclick="preview()">미리보기</button>
+      </div>
+      <div id="plan"></div>
+    </div>
+
+    <!-- 설정 -->
+    <div class="panel">
+      <h2>설정 <small>저장하면 바로 적용, 이 설정 파일 전용으로 남는다</small></h2>
+      <label>집기 지시문</label><input type="text" id="s-pick">
+      <label>넣기 지시문</label><input type="text" id="s-place">
+      <label>예외 지시문 (태그 없음)</label><input type="text" id="s-exception">
+      <label>건네기 지시문 ({to} = 받는 팔)</label><input type="text" id="s-handover">
+      <label>전달 뒤 넣기 지시문</label><input type="text" id="s-relay_place">
+      <label>전달대에 놓기 지시문</label><input type="text" id="s-buffer_place">
+      <div class="grid3">
+        <div><label>집기 시간(초)</label><input type="number" id="s-pick_s" min="5" max="180"></div>
+        <div><label>넣기 시간(초)</label><input type="number" id="s-place_s" min="5" max="180"></div>
+        <div><label>재시도</label><input type="number" id="s-retries" min="0" max="5"></div>
+        <div><label id="ee-label">손끝 속도 상한(m/s)</label><input type="number" id="s-max_ee_m_s" step="0.01" min="0.03"></div>
+        <div><label>건네기 시간(초)</label><input type="number" id="s-handover_s" min="5" max="180"></div>
+        <div><label>두 손끝 거리 하한(m)</label><input type="number" id="s-arm_gap_m" step="0.01" min="0.06" max="0.4"></div>
+        <div><label>스캔 폭(±도)</label><input type="number" id="s-scan_deg" min="10" max="155"></div>
+        <div><label>스캔 속도(도/초)</label><input type="number" id="s-scan_deg_s" min="5" max="60"></div>
+      </div>
+      <label><input type="checkbox" id="s-both_arms"> 집기·넣기에서도 두 팔을 모델이 함께 움직인다 (양팔 전달은 늘 두 팔)</label>
+      <label><input type="checkbox" id="s-head_to_model"> 위 카메라를 모델에 넣는다 (끄면 검은 화면)</label>
+      <div class="controls">
+        <button class="go" onclick="saveSettings()">설정 저장</button>
+        <button onclick="fillSettings(last.settings)">되돌리기</button>
+        <span class="hint" id="s-msg"></span>
+      </div>
+    </div>
+
+    <!-- 시험 기록 -->
+    <div class="panel">
+      <h2>시험 기록 <small>experiments/trials_cell.jsonl</small></h2>
+      <table><thead><tr><th>시각</th><th>팔</th><th>모드</th><th>결과</th><th class="num">초</th><th class="num">묶음</th><th class="num">거부</th><th class="num">속도</th></tr></thead>
+        <tbody id="trials"></tbody></table>
+    </div>
+
+    <!-- 보정 -->
+    <div class="panel">
+      <h2>카메라 보정</h2>
+      <div class="controls">
+        <button id="m-green" onclick="setMode('green')">보정: 초록 클릭</button>
+        <button id="m-red" onclick="setMode('red')">보정: 빨강 클릭</button>
+        <button id="m-scanner" onclick="setMode('roi-scanner')">스캐너 영역</button>
+        <button id="m-box" onclick="setMode('roi-box')">상자 영역</button>
+      </div>
+      <div id="mode"></div>
+      <div id="log"></div>
+    </div>
+  </div>
+</main>
+<script>
+const COLORS = { green: "#3ddc84", red: "#ff4d4d" };
+const MODE_NAME = { pick: "집기만", place: "넣기만", order: "주문 전체", relay: "양팔 전달", buffer: "전달대 경유", scan_ready: "스캔 준비", scan: "스캔만", preview: "미리보기" };
+const SIDE_KO = { left: "왼팔", right: "오른팔", both: "양팔" };
+let mode = null, corner = null, last = null, base = null, settingsFilled = false;
+
+async function post(path, body) {
+  try {
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+    const j = await r.json();
+    if (!r.ok) { alert(j.error || r.status); return null; }
+    return j;
+  } catch (e) { alert("셀과 연결 끊김"); return null; }
+}
+
+function power(on) {
+  const msg = on ? "모터를 켤까요? 지금 자세에서 힘이 들어갑니다. 팔 주변을 비워 주세요."
+                 : "모터를 끌까요? 시작 자세를 거쳐 쉬는 자세로 내려온 뒤 힘을 뺍니다.";
+  if (confirm(msg)) post("/power", { on });
+}
+function run(m) {
+  const msg = { scan_ready: "팔이 스캔 자세로 올라가 그리퍼를 벌립니다. 팔 주변에서 손을 빼 주세요.",
+                scan: "그리퍼가 2초에 걸쳐 닫히고 손목이 돌아갑니다. 손을 뺐나요?",
+                pick: "집기만 시작할까요?", place: "지금 쥐고 있는 물건을 넣을까요?", order: "주문 전체를 시작할까요?",
+                relay: "양팔 전달을 시작할까요? 두 팔이 함께 움직입니다 (집기 → 스캔 → 건네기 → 바구니에 넣기, 상품마다).",
+                buffer: "전달대 경유를 시작할까요? 한 번에 한 팔씩 움직입니다 (오른팔 집기 → 전달대에 놓기 → 왼팔 집기 → 상자에 넣기)." }[m];
+  if (confirm(msg)) post("/start", { mode: m });
+}
+function setActive(side) {
+  if (last && last.active === side) return;
+  post("/settings", { active: side });
+}
+function savePose(name, label) {
+  if (confirm(`지금 팔 자세를 ${label}로 저장할까요? (${last ? last.active : ""} 팔)`)) post("/pose", { name });
+}
+function setBase() { if (last) base = last.joints_deg.slice(); }
+
+async function preview() {
+  const btn = document.getElementById("pv-btn");
+  btn.textContent = "받는 중…"; btn.disabled = true;
+  await post("/preview", { prompt: document.getElementById("pv-prompt").value, both: document.getElementById("pv-both").checked });
+  btn.textContent = "미리보기"; btn.disabled = false;
+}
+
+function fillSettings(s) {
+  if (!s) return;
+  for (const k of ["pick", "place", "exception", "handover", "relay_place", "buffer_place", "pick_s", "place_s", "handover_s", "retries", "max_ee_m_s", "arm_gap_m", "scan_deg", "scan_deg_s"])
+    document.getElementById("s-" + k).value = s[k];
+  document.getElementById("s-both_arms").checked = s.both_arms;
+  document.getElementById("s-max_ee_m_s").max = s.max_ee_cap;
+  document.getElementById("ee-label").textContent = `손끝 속도 상한(m/s, 최대 ${s.max_ee_cap})`;
+  document.getElementById("s-head_to_model").checked = s.head_to_model;
+  settingsFilled = true;
+}
+async function saveSettings() {
+  const v = id => document.getElementById("s-" + id).value;
+  const body = { pick: v("pick"), place: v("place"), exception: v("exception"), handover: v("handover"), relay_place: v("relay_place"), buffer_place: v("buffer_place"),
+                 pick_s: +v("pick_s"), place_s: +v("place_s"), handover_s: +v("handover_s"), retries: +v("retries"),
+                 max_ee_m_s: +v("max_ee_m_s"), arm_gap_m: +v("arm_gap_m"), scan_deg: +v("scan_deg"), scan_deg_s: +v("scan_deg_s"),
+                 head_to_model: document.getElementById("s-head_to_model").checked, both_arms: document.getElementById("s-both_arms").checked };
+  const j = await post("/settings", body);
+  if (j) { fillSettings(j.settings); document.getElementById("s-msg").textContent = "저장함 " + new Date().toLocaleTimeString(); }
+}
+
+function setMode(m) {
+  mode = mode === m ? null : m; corner = null;
+  for (const id of ["green", "red", "scanner", "box"]) document.getElementById("m-" + id).classList.remove("on");
+  if (mode) document.getElementById("m-" + mode.replace("roi-", "")).classList.add("on");
+  document.getElementById("mode").textContent = {
+    green: "스캐너 화면에서 초록 태그를 한 번 클릭", red: "스캐너 화면에서 빨강 태그를 한 번 클릭",
+    "roi-scanner": "스캐너 화면에서 영역의 두 모서리를 차례로 클릭", "roi-box": "위 카메라 화면에서 상자 영역의 두 모서리를 차례로 클릭",
+  }[mode] || "";
+}
+
+for (const img of document.querySelectorAll(".cam img")) {
+  img.addEventListener("click", async (e) => {
+    if (!mode) return;
+    const r = img.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    const name = img.dataset.name;
+    if ((mode === "green" || mode === "red") && name === "scanner") { await post("/calib", { color: mode, x, y }); setMode(null); }
+    else if (mode.startsWith("roi-")) {
+      const want = mode === "roi-box" ? "top" : "scanner";
+      if (name !== want) return;
+      if (!corner) { corner = [x, y]; document.getElementById("mode").textContent = "두 번째 모서리를 클릭"; }
+      else { await post("/roi", { name: mode === "roi-box" ? "box" : "scanner", rect: [corner[0], corner[1], x, y] }); setMode(null); }
+    }
+  });
+}
+
+function refreshCams() {
+  const t = Date.now();
+  for (const n of ["top", "scanner", "wrist"]) {
+    const img = document.getElementById("cam-" + n);
+    if (img.dataset.loading) continue;
+    img.dataset.loading = 1;
+    const next = new Image();
+    next.onload = () => { img.src = next.src; delete img.dataset.loading; };
+    next.onerror = () => { delete img.dataset.loading; };
+    next.src = `/cam/${n}.jpg?t=${t}`;
+  }
+}
+
+// 스캔이 끝난 순간 한 번: 삑 소리 + 그때의 스캐너 화면과 상품 정보 카드
+let audio = null, seen = null;
+if (!["127.0.0.1", "localhost"].includes(location.hostname) || new URLSearchParams(location.search).has("view")) document.body.classList.add("view", "mute");
+document.addEventListener("click", () => { audio = audio || new AudioContext(); audio.resume(); document.body.classList.remove("mute"); });  // 브라우저는 클릭 전에는 소리를 막는다
+function beep(hz, sec) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = "square"; o.frequency.value = hz; g.gain.value = 0.15;
+  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + sec);
+}
+function drawScan(s) {
+  const now = s.order.items.map(it => it.scanned ? it.status : "").concat(/^UNVERIFIED/.test(s.banner) ? "x" : "");
+  const i = s.order.items.findIndex((it, k) => now[k] === "확인됨" && seen && seen[k] !== "확인됨");
+  if (seen && now.at(-1) === "x" && seen.at(-1) !== "x") beep(220, 0.5);
+  if (i >= 0) {
+    const it = s.order.items[i], img = new Image(), c = document.getElementById("info-shot");
+    beep(2000, 0.12);
+    img.onload = () => {  // 스캔 영역만 잘라 보여 준다
+      const [x0, y0, x1, y1] = s.scan_roi, W = img.naturalWidth, H = img.naturalHeight;
+      c.width = (x1 - x0) * W; c.height = (y1 - y0) * H;
+      c.getContext("2d").drawImage(img, x0 * W, y0 * H, c.width, c.height, 0, 0, c.width, c.height);
+    };
+    img.src = `/cam/scanner.jpg?t=${Date.now()}`;  // 화면에 떠 있는 것은 조금 묵었다: 지금 화면을 새로 받는다
+    document.getElementById("info").style.borderColor = COLORS[it.color] || "#888";
+    document.getElementById("info-text").innerHTML = `<b>${esc(it.name)}</b><span>${esc(it.sku)} · 주문 ${esc(s.order.id)}${it.dest ? " · 보낼 곳 " + esc(it.dest) : ""}</span>`;
+  }
+  seen = now;
+  document.getElementById("info").classList.toggle("on", now.includes("확인됨"));
+}
+
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function jointRows(s, joints, grip, withBase) {
+  const rows = s.joint_names.map((name, i) => {
+    const [lo, hi] = s.limits_deg[i], v = joints[i], pct = x => Math.max(0, Math.min(100, (x - lo) / (hi - lo) * 100));
+    const d = withBase && base ? v - base[i] : null;
+    const dTxt = d === null ? "" : (Math.abs(d) < 1 ? "0" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(0) + "°");
+    const dCls = d === null || Math.abs(d) < 1 ? "" : d > 0 ? "pos" : "neg";
+    return `<div class="joint"><span>${esc(name)}</span><div class="bar"><div class="zero" style="left:${pct(0)}%"></div>`
+      + (withBase && base ? `<div class="base" style="left:${pct(base[i])}%"></div>` : "")
+      + `<div class="mark" style="left:calc(${pct(v)}% - 2px)"></div></div><span>${v.toFixed(1)}</span><span class="delta ${dCls}">${dTxt}</span></div>`;
+  });
+  rows.push(`<div class="joint"><span>gripper</span><div class="bar"><div class="mark" style="left:calc(${grip * 100}% - 2px)"></div></div><span>${grip.toFixed(2)}</span><span class="hint">0 닫힘 · 1 벌림</span></div>`);
+  return rows.join("");
+}
+
+function drawJoints(s) {
+  const hold = side => s.holder === side ? " · 쥐고 있음" : "";
+  document.getElementById("joints").innerHTML = `<div class="hint">${SIDE_KO[s.active]} (움직이는 팔)${hold(s.active)}</div>` + jointRows(s, s.joints_deg, s.grip, true);
+  const o = s.other;
+  document.getElementById("joints-other").innerHTML = !o ? "" : o.error ? `<div class="hint">${SIDE_KO[o.side]}: ${esc(o.error)}</div>`
+    : `<div class="hint">${SIDE_KO[o.side]} (${s.moving.length === 2 ? "같이 움직임" : "쉬는 팔"})${hold(o.side)}${o.alarm ? " · 모터 이상: " + esc(o.alarm) : ""}</div>` + jointRows(s, o.joints_deg, o.grip, false);
+  const p = s.poses || {};
+  document.getElementById("poses").textContent = ["home", "scan", "rest"].map(k => `${k}: ${p[k] ? p[k].join(", ") : "-"}`).join("  ·  ");
+}
+
+function drawPlan(p) {
+  const el = document.getElementById("plan");
+  if (!p) { el.innerHTML = '<div class="hint">아직 없음</div>'; return; }
+  const ok = p.verdict.startsWith("통과");
+  el.innerHTML = `<div class="verdict ${ok ? "ok" : "bad"}">${esc(p.verdict)}</div>`
+    + `<div class="hint">${esc(p.t)} · "${esc(p.prompt)}" · ${p.seconds}초</div>`
+    + (p.gap_min !== null && p.gap_min !== undefined ? `<div class="hint">두 손끝 최소 거리(모델 좌표) ${(p.gap_min * 100).toFixed(0)}cm</div>` : "")
+    + (p.arms || []).map(a => `<div style="margin-top:8px;font-weight:700">${SIDE_KO[a.side]}</div>`
+      + `<table><thead><tr><th>관절</th><th class="num">지금</th><th class="num">끝</th><th class="num">변화</th><th class="num">범위</th></tr></thead><tbody>`
+      + a.joints.map(j => `<tr><td>${esc(j.name)}</td><td class="num">${j.now}</td><td class="num">${j.end}</td>`
+        + `<td class="num">${(j.end - j.now > 0 ? "+" : "") + (j.end - j.now).toFixed(1)}</td><td class="num">${j.min} ~ ${j.max}</td></tr>`).join("")
+      + `<tr><td>gripper</td><td class="num">${a.grip.now}</td><td class="num">${a.grip.end}</td><td class="num"></td><td class="num">처음 ${a.grip.start} · 중간 ${a.grip.mid}</td></tr>`
+      + `</tbody></table><div class="hint">손끝 xyz(m) ${a.xyz_start.join(", ")} → ${a.xyz_end.join(", ")} · 가장 낮은 z ${a.xyz_min_z}</div>`).join("");
+}
+
+function drawTrials(list) {
+  document.getElementById("trials").innerHTML = (list || []).slice().reverse().map(t =>
+    `<tr><td>${esc(t.t)}</td><td>${esc(SIDE_KO[t.arm] || t.arm)}</td><td>${esc(MODE_NAME[t.mode] || t.mode)}</td>`
+    + `<td title="${esc(t.prompt)}">${esc(t.result)}</td><td class="num">${t.seconds}</td><td class="num">${t.chunks}</td>`
+    + `<td class="num">${t.refused}</td><td class="num">${t.max_ee}</td></tr>`).join("");
+}
+
+async function refreshStatus() {
+  try {
+    const s = await (await fetch("/status")).json();
+    last = s;
+    document.getElementById("state").textContent = s.state;
+    document.getElementById("detail").textContent = s.detail || "";
+    const b = document.getElementById("banner");
+    b.textContent = s.banner || "";
+    b.className = /COMPLETE|확인 ✓|완료 ✓|건넴 ✓/.test(s.banner) ? "ok" : /HALT|정지|UNVERIFIED|실패/.test(s.banner) ? "bad" : s.banner ? "warn" : "";
+
+    const on = s.power && s.power.active;
+    const pw = document.getElementById("pw");
+    pw.textContent = s.dry ? "DRY · 모터 못 켬" : on ? "모터 켜짐" : "모터 꺼짐";
+    pw.className = "pill " + (on ? "on" : "off");
+    document.getElementById("armpill").textContent = s.moving.length === 2 ? "양팔이 움직임" : SIDE_KO[s.active] + "이 움직임";
+    const al = document.getElementById("alarm");
+    al.style.display = s.alarm ? "" : "none"; al.textContent = s.alarm ? "모터 이상: " + s.alarm : "";
+    document.getElementById("b-on").disabled = on || s.dry || s.running;
+    document.getElementById("b-off").disabled = !on || s.running;
+    for (const btn of document.querySelectorAll("[data-run]")) if (btn.id !== "pv-btn" || btn.textContent === "미리보기") btn.disabled = s.running;
+    for (const side of ["left", "right"]) {
+      const el = document.getElementById("a-" + side);
+      el.classList.toggle("sel", s.active === side);
+      el.disabled = s.running || on || (s.power && s.power.other) || !s.two_arms;
+    }
+
+    document.getElementById("order-title").textContent = `고객 주문 ${s.order.id}`;
+    document.getElementById("items").innerHTML = s.order.items.map(it => {
+      const cls = it.status === "담음" ? "done" : it.status === "확인됨" ? "verified" : "";
+      const mark = it.status === "담음" ? "✓" : it.status === "확인됨" ? "…" : "";
+      return `<div class="item ${cls}"><div class="box">${mark}</div><span class="chip" style="background:${COLORS[it.color] || "#888"}"></span>`
+           + `${esc(it.name)} <small style="color:#8a919c">${esc(it.sku)}</small><span class="st">${esc(it.status)}</span></div>`;
+    }).join("");
+    document.getElementById("complete").textContent = s.order.complete ? "ORDER COMPLETE" : "";
+    const st = s.stats;
+    document.getElementById("stats").innerHTML =
+      `모델 묶음 ${st.chunks} · 안전 검사 거부 ${st.refused} · 잘라 실행 ${st.trimmed} · 헛손질 감지 ${st.empty_grasps} · 스캔 ${st.scans}`
+      + `<br>태그 ${s.tag.color || "-"} (${s.tag.ratio}) · 카메라 지연(초) ${esc(JSON.stringify(s.cameras))}`;
+    document.getElementById("log").textContent = (s.log || []).join("\n");
+    drawScan(s);
+    drawJoints(s);
+    drawPlan(s.plan);
+    drawTrials(s.trials);
+    if (!settingsFilled) fillSettings(s.settings);
+  } catch (e) { document.getElementById("detail").textContent = "셀과 연결 끊김"; }
+}
+
+setInterval(refreshStatus, 300);
+setInterval(refreshCams, 250);
+refreshStatus(); refreshCams();
+</script>
+</body>
+</html>
