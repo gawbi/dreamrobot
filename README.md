@@ -6,6 +6,8 @@ Ralphthon Physical(2026-12-15, 서울 GS타워) Track 1 (Codex × Robot Arm) 3�
 
 만든 사람 **김광빈**. 이 저장소의 코드와 문서, 당일 로봇 연결과 구동을 맡았다.
 
+요약 영상(72초): https://youtu.be/Ler8Z9e_vRE
+
 ## 실물로 된 것
 
 ### 대회 당일 (12월 15일, reBot B601-RS)
